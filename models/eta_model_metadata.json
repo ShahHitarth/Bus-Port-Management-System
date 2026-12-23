@@ -1,0 +1,20 @@
+{
+  "model_type": "RandomForestRegressor",
+  "prediction_target": "run_time_in_seconds",
+  "dataset": "Public Astana bus segment dataset",
+  "training_rows": 23455,
+  "testing_rows": 6165,
+  "unique_test_trips": 1690,
+  "shared_trips": 0,
+  "features": [
+    "start_point",
+    "end_point",
+    "direction",
+    "segment",
+    "hour",
+    "day_of_week"
+  ],
+  "test_mae_seconds": 57.60911228176468,
+  "test_rmse_seconds": 201.84515844627137,
+  "validation_note": "Public-dataset test results only; not validated on the project's own hardware."
+}

@@ -1,0 +1,98 @@
+{
+    "model_name": "Driver Behaviour Classification Model",
+    "model_type": "RandomForestClassifier",
+    "n_estimators": 100,
+    "max_depth": 12,
+    "random_state": 42,
+    "features": [
+        "mean_acceleration",
+        "acceleration_std",
+        "harsh_braking_count",
+        "sudden_acceleration_count",
+        "speed_variation",
+        "harsh_turn_count"
+    ],
+    "target": "driver_class",
+    "classes": [
+        "Excellent",
+        "Good",
+        "Moderate",
+        "Poor"
+    ],
+    "dataset_type": "Synthetic",
+    "total_samples": 4000,
+    "training_samples": 3200,
+    "testing_samples": 800,
+    "test_accuracy": 0.80125,
+    "classification_report": {
+        "Excellent": {
+            "precision": 0.885,
+            "recall": 0.885,
+            "f1-score": 0.885,
+            "support": 200.0
+        },
+        "Good": {
+            "precision": 0.6936936936936937,
+            "recall": 0.77,
+            "f1-score": 0.7298578199052133,
+            "support": 200.0
+        },
+        "Moderate": {
+            "precision": 0.7393617021276596,
+            "recall": 0.695,
+            "f1-score": 0.7164948453608248,
+            "support": 200.0
+        },
+        "Poor": {
+            "precision": 0.9,
+            "recall": 0.855,
+            "f1-score": 0.8769230769230769,
+            "support": 200.0
+        },
+        "accuracy": 0.80125,
+        "macro avg": {
+            "precision": 0.8045138489553383,
+            "recall": 0.80125,
+            "f1-score": 0.8020689355472788,
+            "support": 800.0
+        },
+        "weighted avg": {
+            "precision": 0.8045138489553384,
+            "recall": 0.80125,
+            "f1-score": 0.8020689355472786,
+            "support": 800.0
+        }
+    },
+    "confusion_matrix": [
+        [
+            177,
+            23,
+            0,
+            0
+        ],
+        [
+            23,
+            154,
+            23,
+            0
+        ],
+        [
+            0,
+            42,
+            139,
+            19
+        ],
+        [
+            0,
+            3,
+            26,
+            171
+        ]
+    ],
+    "label_generation": "Synthetic severity formula followed by four equal-sized rank-based groups",
+    "limitations": [
+        "Not validated on real driving sensor data",
+        "Labels are generated from input features",
+        "Performance does not establish real-world driver competence"
+    ]
+}
