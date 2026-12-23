@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Bus Management</title>
+<style>
+:root {
+  --bg:#f3f6fb; --panel:#fff; --ink:#17233b;
+  --muted:#718096; --line:#e5eaf2; --blue:#315efb;
+  --green:#13845b; --orange:#bd7210;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:Segoe UI,Arial,sans-serif;
+}
+header {
+  background:#14213d; color:white; padding:22px 5%;
+  display:flex; justify-content:space-between; align-items:center;
+  gap:16px; flex-wrap:wrap;
+}
+.brand { font-size:21px; font-weight:750; }
+.sub { color:#b8c5dd; font-size:13px; margin-top:5px; }
+.status { font-size:13px; color:#c9f7df; }
+main { max-width:1200px; margin:auto; padding:28px 20px; }
+h1 { font-size:27px; margin:0 0 8px; }
+.intro { color:var(--muted); margin:0 0 24px; line-height:1.5; }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.card {
+  background:var(--panel); border:1px solid var(--line);
+  border-radius:15px; padding:21px; box-shadow:0 4px 16px #243c6508;
+}
+.card h2 { font-size:17px; margin:0 0 8px; }
+.muted { color:var(--muted); font-size:13px; line-height:1.5; }
+.big { font-size:29px; font-weight:750; margin:18px 0 5px; }
+.green { color:var(--green); }
+.orange { color:var(--orange); }
+.section { margin-top:24px; }
+.section-title { font-size:20px; margin:0 0 14px; }
+.fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
+label { font-size:13px; color:#506078; display:block; }
+input {
+  width:100%; padding:11px; margin-top:6px; border:1px solid #d8dfeb;
+  border-radius:8px; background:white; font-size:15px; color:var(--ink);
+}
+button {
+  border:0; background:var(--blue); color:white; font-weight:650;
+  padding:12px 16px; border-radius:9px; cursor:pointer; margin-top:15px;
+}
+button:disabled { opacity:.6; cursor:wait; }
+.result {
+  white-space:pre-wrap; overflow-wrap:anywhere; margin-top:14px;
+  background:#f5f7fc; border-radius:9px; padding:12px;
+  font:13px/1.6 Consolas,monospace; min-height:44px;
+}
+.two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.footer { color:var(--muted); font-size:12px; margin-top:22px; line-height:1.6; }
+@media(max-width:800px) {
+  .grid { grid-template-columns:1fr; }
+  .two { grid-template-columns:1fr; }
+  .fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  .fields { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">🚌 Smart Bus Management</div>
+    <div class="sub">AI + Machine Learning + IoT Monitoring</div>
+  </div>
+  <div class="status" id="apiStatus">Checking backend...</div>
+</header>
+
+<main>
+  <h1>Bus Operations Dashboard</h1>
+  <p class="intro">
+    Monitor model status and test bus travel-time and driver-behaviour
+    predictions. Live data appears when the bus port controller is reachable.
+  </p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="muted">ETA prediction model</div>
+      <div class="big green" id="etaStatus">Checking...</div>
+      <div class="muted">Random Forest travel-time regressor</div>
+    </div>
+    <div class="card">
+      <div class="muted">Driver behaviour model</div>
+      <div class="big green" id="driverStatus">Checking...</div>
+      <div class="muted">Four-class prototype classifier</div>
+    </div>
+    <div class="card">
+      <div class="muted">Hardware connection</div>
+      <div class="big orange" id="hwStatus">Not connected</div>
+      <div class="muted" id="hwDetail">Waiting for the Atom S3.</div>
+    </div>
+  </div>
+
+  <section class="section card">
+    <h2 class="section-title">Test bus ETA prediction</h2>
+    <p class="muted">Enter the segment details. Day: Monday = 0, Sunday = 6.</p>
+    <form id="etaForm">
+      <div class="fields">
+        <label>Start stop ID<input name="start_point" type="number" value="2037" required></label>
+        <label>End stop ID<input name="end_point" type="number" value="2038" required></label>
+        <label>Direction<input name="direction" type="number" value="2" required></label>
+        <label>Segment ID<input name="segment" type="number" value="39" required></label>
+        <label>Departure hour (0–23)<input name="hour" type="number" min="0" max="23" value="8" required></label>
+        <label>Day of week (0–6)<input name="day_of_week" type="number" min="0" max="6" value="4" required></label>
+      </div>
+      <button type="submit" id="etaButton">Predict travel time</button>
+    </form>
+    <div class="result" id="etaResult">No prediction requested yet.</div>
+  </section>
+
+  <section class="section card">
+    <h2 class="section-title">Test driver behaviour</h2>
+    <p class="muted">
+      Enter the six features expected by Model 2. These values are for software
+      testing only; they are not live sensor measurements.
+    </p>
+    <form id="driverForm">
+      <div class="fields">
+        <label>Mean acceleration<input name="mean_acceleration" type="number" step="any" value="0.2" required></label>
+        <label>Acceleration standard deviation<input name="acceleration_std" type="number" min="0" step="any" value="0.3" required></label>
+        <label>Harsh braking count<input name="harsh_braking_count" type="number" min="0" step="1" value="0" required></label>
+        <label>Sudden acceleration count<input name="sudden_acceleration_count" type="number" min="0" step="1" value="0" required></label>
+        <label>Speed variation<input name="speed_variation" type="number" min="0" step="any" value="2" required></label>
+        <label>Harsh turn count<input name="harsh_turn_count" type="number" min="0" step="1" value="0" required></label>
+      </div>
+      <button type="submit" id="driverButton">Classify driver behaviour</button>
+    </form>
+    <div class="result" id="driverResult">No classification requested yet.</div>
+  </section>
+
+  <section class="section two">
+    <div class="card">
+      <h2>Live bus location</h2>
+      <p class="muted">GPS data from the bus unit.</p>
+      <div class="result" id="liveLocation">No data yet.</div>
+    </div>
+    <div class="card">
+      <h2>Recent sensor readings</h2>
+      <p class="muted">Passenger count and raw MPU6050 values.</p>
+      <div class="result" id="liveSensors">No data yet.</div>
+    </div>
+    <div class="card">
+      <h2>Platforms</h2>
+      <p class="muted">Allocation by the bus port controller.</p>
+      <div class="result" id="livePlatforms">No data yet.</div>
+    </div>
+    <div class="card">
+      <h2>RFID scans</h2>
+      <p class="muted">Latest arrivals, newest first.</p>
+      <div class="result" id="liveEvents">No data yet.</div>
+    </div>
+  </section>
+
+  <p class="footer">
+    Prototype dashboard. ETA accuracy has known limitations, and the driver
+    classifier was trained on synthetic data. Do not use its classifications
+    for real-world safety decisions. Keep this server on a trusted local
+    network until authentication and security controls are configured.
+  </p>
+</main>
+
+<script>
+async function checkBackend() {
+  const status = document.getElementById("apiStatus");
+  try {
+    const response = await fetch("/health");
+    if (!response.ok) throw new Error("Health check failed");
+    await response.json();
+    status.textContent = "● Backend connected";
+    document.getElementById("etaStatus").textContent = "Available";
+    document.getElementById("driverStatus").textContent = "Available";
+  } catch (error) {
+    status.textContent = "● Backend unavailable";
+    document.getElementById("etaStatus").textContent = "Unavailable";
+    document.getElementById("driverStatus").textContent = "Unavailable";
+  }
+}
+
+async function submitPrediction(formId, endpoint, resultId, buttonId, integerFields) {
+  const form = document.getElementById(formId);
+  const result = document.getElementById(resultId);
+  const button = document.getElementById(buttonId);
+  const data = Object.fromEntries(new FormData(form).entries());
+
+  for (const key of Object.keys(data)) {
+    data[key] = integerFields.includes(key) ? Number.parseInt(data[key], 10) : Number(data[key]);
+  }
+
+  button.disabled = true;
+  result.textContent = "Requesting prediction...";
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(JSON.stringify(body, null, 2));
+    result.textContent = JSON.stringify(body, null, 2);
+  } catch (error) {
+    result.textContent = "Request failed: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.getElementById("etaForm").addEventListener("submit", event => {
+  event.preventDefault();
+  submitPrediction(
+    "etaForm", "/predict/eta", "etaResult", "etaButton",
+    ["start_point", "end_point", "direction", "segment", "hour", "day_of_week"]
+  );
+});
+
+document.getElementById("driverForm").addEventListener("submit", event => {
+  event.preventDefault();
+  submitPrediction(
+    "driverForm", "/predict/driver", "driverResult", "driverButton",
+    ["harsh_braking_count", "sudden_acceleration_count", "harsh_turn_count"]
+  );
+});
+
+checkBackend();
+
+// ----- Live hardware data -----
+const STALE_MS = 10000;
+const show = (id, text) => { document.getElementById(id).textContent = text; };
+const val = (v, unit = "") => (v === null || v === undefined) ? "—" : v + unit;
+const ago = ms => Math.round(ms / 1000) + " s ago";
+
+function setHardware(label, good, detail) {
+  const el = document.getElementById("hwStatus");
+  el.textContent = label;
+  el.className = "big " + (good ? "green" : "orange");
+  show("hwDetail", detail);
+}
+
+async function pollLive() {
+  try {
+    const response = await fetch("/api/live", {cache: "no-store"});
+    const state = await response.json();
+    if (!state.connected) {
+      setHardware("Not connected", false, "Cannot reach the Atom S3. Values below may be old.");
+    } else {
+      const buses = state.buses || [];
+      const fresh = buses.filter(b => b.age_ms < STALE_MS).length;
+      setHardware("Connected", true, fresh + " bus unit(s) sending data");
+
+      const tag = b => b.bus_id + (b.age_ms < STALE_MS ? "" : " (no recent data)");
+      show("liveLocation", buses.map(b => tag(b) +
+        "\nLatitude: " + val(b.latitude) + "\nLongitude: " + val(b.longitude) +
+        "\nSpeed: " + val(b.speed_kmph, " km/h") + "\nSatellites: " + val(b.satellites) +
+        "\nLast update: " + ago(b.age_ms)).join("\n\n") || "No bus unit has sent data yet.");
+      show("liveSensors", buses.map(b => tag(b) +
+        "\nPassengers: " + val(b.passenger_count) +
+        "\nAccel X / Y / Z: " + val(b.accel_x) + " / " + val(b.accel_y) + " / " + val(b.accel_z) +
+        "\nWi-Fi signal: " + val(b.rssi, " dBm")).join("\n\n") || "No bus unit has sent data yet.");
+      show("livePlatforms", (state.platforms || []).map(p =>
+        "Platform " + p.platform + ": " + (p.bus_id || "free")).join("\n"));
+      show("liveEvents", (state.events || []).slice().reverse().map(e =>
+        (e.known ? e.bus_id + " → platform " + e.platform : "Unknown card " + e.uid) +
+        "  (" + ago(e.age_ms) + ")").join("\n") || "No cards scanned yet.");
+    }
+  } catch (error) {
+    setHardware("Not connected", false, "Backend unavailable.");
+  }
+  setTimeout(pollLive, 2000);
+}
+
+pollLive();
+</script>
+</body>
+</html>
